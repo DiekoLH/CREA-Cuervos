@@ -143,6 +143,20 @@
       padding: 3%;
     }
     /* BOTONES DE CONSTANCIAS */
+.btn-eliminar-aviso {
+    background-color: #c0392b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.3s;
+}
+
+.btn-eliminar-aviso:hover {
+    background-color: #922b21;
+}
 .acciones-constancia {
   display: flex;
   gap: 8px;
@@ -581,6 +595,7 @@
 .btn-editar-perfil:hover {
   background: #075b4d;
 }
+
 .perfil-usuario {
   max-width: 100%;
 }

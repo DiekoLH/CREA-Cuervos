@@ -219,6 +219,34 @@
                 Aviso publicado correctamente. ✔
               </p>
             </form>
+            <!-- LISTA DE AVISOS PUBLICADOS -->
+                            <div class="tabla-contenedor" style="margin-top: 25px;">
+            
+                <div class="encabezado-tarjeta">
+                    <h2>Avisos publicados</h2>
+                    <p>Consulta y elimina los avisos que has publicado.</p>
+                </div>
+              
+                <table class="tabla-estudiante">
+                    <thead>
+                        <tr>
+                            <th>Título</th>
+                            <th>Contenido</th>
+                            <th>Fecha de publicación</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                  
+                    <tbody id="tbody-avisos-instructor">
+                        <!-- Los avisos aparecerán aquí -->
+                    </tbody>
+                </table>
+              </div>
+              <p id="mensaje-eliminar-aviso"
+                 style="display:none; font-size:18px; font-weight:bold; font-style:italic;"
+                 class="categoria-evento">
+                  Aviso eliminado correctamente. ✔
+              </p>
           </div>
 
           <!-- LISTA DE ASISTENCIA -->
@@ -399,6 +427,11 @@
           opciones.forEach((elemento) => elemento.classList.remove("activa"));
           this.classList.add("activa");
           cargarDatosInstructor();
+          // Cargar avisos al entrar a su sección
+        if (nombre === "Avisos") {
+            document.getElementById("mensaje-eliminar-aviso").style.display = "none";
+            cargarAvisos();
+        }
         });
       });
 
@@ -576,9 +609,19 @@
         const res = await fetch("api.php", { method: "POST", body: fd });
         const data = await res.json();
         if (data.ok) {
-          document.getElementById("mensaje-aviso").style.display = "block";
-          this.reset();
-        }
+
+    document.getElementById("mensaje-aviso").style.display = "block";
+
+    this.reset();
+
+    // Actualizar la lista después de publicar
+    await cargarAvisos();
+
+} else {
+
+    alert(data.error || "No se pudo publicar el aviso.");
+
+}
       });
 
       // Guardar asistencia
@@ -639,6 +682,136 @@
       cerrarVisor.addEventListener("click", () => { visorConstancia.style.display = "none"; });
 
       cargarDatosInstructor();
+
+      // CARGAR AVISOS DEL INSTRUCTOR
+async function cargarAvisos() {
+
+    const tbody = document.getElementById("tbody-avisos-instructor");
+
+    try {
+
+        const res = await fetch(
+            `api.php?action=listar_avisos&taller=${encodeURIComponent(tallerActivo)}`
+        );
+
+        const data = await res.json();
+
+        if (!data.ok) {
+            throw new Error("No se pudieron consultar los avisos.");
+        }
+
+        if (!data.avisos || data.avisos.length === 0) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align:center;">
+                        No hay avisos publicados.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        tbody.innerHTML = data.avisos.map(aviso => `
+            <tr>
+                <td>${escaparHTML(aviso.titulo_aviso)}</td>
+
+                <td>${escaparHTML(aviso.contenido)}</td>
+
+                <td>${escaparHTML(aviso.fecha_publicacion)}</td>
+
+                <td>
+                    <button
+                        type="button"
+                        class="btn-eliminar-aviso"
+                        data-id="${Number(aviso.id)}">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+    } catch (error) {
+
+        console.error(error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align:center;">
+                    Error al cargar los avisos.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+
+// EVITAR QUE EL TEXTO DEL AVISO SE INTERPRETE COMO HTML
+function escaparHTML(texto) {
+
+    return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caracter]);
+
+}
+// ELIMINAR AVISOS
+document.getElementById("tbody-avisos-instructor")
+.addEventListener("click", async function(e) {
+
+    const boton = e.target.closest(".btn-eliminar-aviso");
+
+    if (!boton) return;
+
+    const id = boton.dataset.id;
+
+    // Confirmar eliminación
+    const confirmar = confirm(
+        "¿Estás seguro de que deseas eliminar este aviso?"
+    );
+
+    if (!confirmar) return;
+
+    const fd = new FormData();
+
+    fd.append("action", "eliminar_aviso");
+    fd.append("id", id);
+    fd.append("taller", tallerActivo);
+
+    try {
+
+        const res = await fetch("api.php", {
+            method: "POST",
+            body: fd
+        });
+
+        const data = await res.json();
+
+        if (data.ok) {
+
+            document.getElementById("mensaje-eliminar-aviso").style.display = "block";
+
+            // Actualizar la tabla
+            await cargarAvisos();
+
+        } else {
+
+            alert(data.error || "No se pudo eliminar el aviso.");
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+        alert("Ocurrió un error al eliminar el aviso.");
+
+    }
+
+});
     </script>
   </body>
 </html>

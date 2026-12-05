@@ -360,9 +360,79 @@ switch ($action) {
         break;
 
     case "listar_avisos":
-        $res = $conn->query("SELECT id, titulo_aviso, contenido, imagen, taller, fecha_publicacion FROM avisos ORDER BY id DESC");
-        echo json_encode(["ok" => true, "avisos" => $res->fetch_all(MYSQLI_ASSOC)]);
+
+    $taller = trim($_GET['taller'] ?? '');
+
+    if ($taller !== '') {
+
+        $stmt = $conn->prepare("
+            SELECT id, titulo_aviso, contenido, imagen, taller, fecha_publicacion
+            FROM avisos
+            WHERE taller = ?
+            ORDER BY id DESC
+        ");
+
+        $stmt->bind_param("s", $taller);
+        $stmt->execute();
+
+        $avisos = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    } else {
+
+        $res = $conn->query("
+            SELECT id, titulo_aviso, contenido, imagen, taller, fecha_publicacion
+            FROM avisos
+            ORDER BY id DESC
+        ");
+
+        $avisos = $res->fetch_all(MYSQLI_ASSOC);
+    }
+
+    echo json_encode([
+        "ok" => true,
+        "avisos" => $avisos
+    ]);
+
+    break;
+
+
+// ELIMINAR AVISO
+case "eliminar_aviso":
+
+    $id = (int)($_POST['id'] ?? 0);
+    $taller = trim($_POST['taller'] ?? '');
+
+    if ($id <= 0 || $taller === '') {
+        echo json_encode([
+            "ok" => false,
+            "error" => "Datos del aviso no válidos."
+        ]);
         break;
+    }
+
+    $stmt = $conn->prepare("
+        DELETE FROM avisos
+        WHERE id = ? AND taller = ?
+    ");
+
+    $stmt->bind_param("is", $id, $taller);
+
+    if ($stmt->execute() && $stmt->affected_rows > 0) {
+
+        echo json_encode([
+            "ok" => true,
+            "mensaje" => "Aviso eliminado correctamente."
+        ]);
+
+    } else {
+
+        echo json_encode([
+            "ok" => false,
+            "error" => "No se encontró el aviso o no pudo eliminarse."
+        ]);
+    }
+
+    break;
 
     case "guardar_asistencia":
         $raw = json_decode(file_get_contents("php://input"), true);
